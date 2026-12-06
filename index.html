@@ -187,7 +187,7 @@ header:after{opacity:.40}
 <div class="pay-kv"><span>Nội dung</span><strong id="payViewNote">Chưa nhập</strong></div>
 <div class="pay-kv"><span>Ngân hàng</span><strong id="payViewBank">Chưa nhập</strong></div>
 <div class="pay-kv"><span>Số tài khoản</span><strong id="payViewAccount">Chưa nhập</strong></div>
-</div><p class="invoice-disclaimer">Phiếu chỉ cung cấp thông tin thanh toán. Không xác nhận đã chuyển tiền, đã nhận tiền hay vé đã xuất. Vui lòng đối chiếu người thụ hưởng qua kênh chính thức trước khi thanh toán.</p></div><div class="pay-action lux-actions"><button class="btn pay-blue" id="payCopy" type="button">📋 SAO CHÉP THÔNG TIN</button><button class="btn pay-red" id="payPrint" type="button">🖨 IN / LƯU PHIẾU PDF</button><button class="btn pay-photo" id="payCapturePng" type="button">📋 CHỤP & COPY ẢNH (PNG)</button></div><div aria-live="polite" class="pay-status" id="payStatus"></div></section>
+</div><p class="invoice-disclaimer">Phiếu chỉ cung cấp thông tin thanh toán. Không xác nhận đã chuyển tiền, đã nhận tiền hay vé đã xuất. Vui lòng đối chiếu người thụ hưởng qua kênh chính thức trước khi thanh toán.</p></div><div class="pay-action lux-actions"><button class="btn pay-blue" id="payCopy" type="button">📋 SAO CHÉP THÔNG TIN</button><button class="btn pay-red" id="payPrint" type="button">🖨 IN / LƯU PHIẾU PDF</button><button class="btn pay-photo" id="payCapturePng" type="button">📸 CHỤP ẢNH (CTRL + V)</button></div><div aria-live="polite" class="pay-status" id="payStatus"></div></section>
 <div class="pay-form"><div class="payment-lock"><span class="lock-hint" id="lockHint">Bạn có thể khóa thông tin để tránh chỉnh sửa nhầm.</span><button aria-pressed="false" id="lockPayment" type="button">🔓 Khóa chỉnh sửa</button></div><div class="part"><strong>✦ Cập nhật thông tin thanh toán</strong><span class="demo">DỮ LIỆU RIÊNG TỪNG ĐẠI LÝ</span></div>
 <div class="fields">
 <div class="field"><label for="payCustomer">Khách hàng</label><input id="payCustomer" placeholder="Tên khách hàng"/></div><div class="field"><label for="payPnr">Mã đặt chỗ</label><input id="payPnr" placeholder="PNR"/></div><div class="field full"><label for="payOwner">Tên tài khoản</label><input autocomplete="off" id="payOwner" placeholder="Nhập tên thụ hưởng đã xác minh"/></div>
@@ -431,11 +431,12 @@ document.getElementById('lockPayment').addEventListener('click',()=>setPaymentLo
  btn.addEventListener('click',async()=>{
   btn.disabled=true;const old=btn.textContent;btn.textContent='⏳ Đang copy ảnh...';
   try{
+   if(!window.isSecureContext || !navigator.clipboard?.write || typeof ClipboardItem==='undefined') throw Error('Hãy mở trang HTTPS trên Chrome hoặc Edge để sao chép ảnh.');
    const canvas=makeImage();
-   const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Không tạo được PNG')),'image/png'));
-   // Ưu tiên copy ảnh thật vào clipboard để dán vào Zalo/Messenger bằng Ctrl+V.
-   try{if(!navigator.clipboard?.write || typeof ClipboardItem==='undefined') throw Error('Clipboard unavailable'); await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);status.textContent='✓ Đã copy ảnh. Ctrl+V để dán.';}catch(e){const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='cong-thanh-toan.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);status.textContent='✓ Đã tải ảnh PNG.';}
-  }catch(error){status.textContent='Chưa copy được ảnh: '+(error?.message||'Không xác định');}
+   const png=new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Không tạo được PNG')),'image/png'));
+   await navigator.clipboard.write([new ClipboardItem({'image/png':png})]);
+   status.textContent='✓ Đã sao chép ảnh! Sang Zalo hoặc Messenger và nhấn Ctrl + V để dán.';
+  }catch(error){status.textContent='Chưa sao chép được ảnh. Hãy cho phép quyền clipboard trong trình duyệt rồi thử lại: '+(error?.message||'Không xác định');}
   finally{btn.disabled=false;btn.textContent=old;}
  });
 })();
